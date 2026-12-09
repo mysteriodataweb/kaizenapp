@@ -1,11 +1,53 @@
-# Opportunity Intelligence
+# 🎯 Opportunity Intelligence
 
-Application web personnelle qui **recherche automatiquement des stages et des bourses de master**,
-évalue leur pertinence de façon **explicable**, suit les candidatures, gère les documents et envoie
-des **alertes e-mail** — sans jamais envoyer une candidature à votre place.
+**Stages & bourses de master, sans rien laisser passer.** Application web full-stack qui collecte
+automatiquement des offres de stage et des bourses de master, évalue leur pertinence de façon
+**explicable**, suit les candidatures et envoie des rappels avant les échéances.
 
-> Principe : automatiser la recherche, l'analyse, le classement et les rappels ; la soumission
-> reste toujours une action humaine explicitement confirmée.
+[![CI](https://github.com/mysteriodataweb/kaizenapp/actions/workflows/ci.yml/badge.svg)](https://github.com/mysteriodataweb/kaizenapp/actions/workflows/ci.yml)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-148%20pytest%20·%2035%20vitest%20·%2013%20e2e-success)
+
+> **Principe :** automatiser la recherche, l'analyse, le classement et les rappels. La soumission
+> d'une candidature reste toujours une action humaine, explicitement confirmée.
+
+## Points forts
+
+- **Matching explicable, pas une boîte noire** : un moteur déterministe sépare l'éligibilité
+  (`eligible` / `ineligible` / `unknown`), la compatibilité (/100, avec un indice de fiabilité) et la
+  priorité. Chaque score est justifié critère par critère, et une information manquante donne
+  « inconnu », jamais « inéligible ».
+- **Collecte robuste** : connecteurs Greenhouse, Lever, Arbeitnow, Erasmus Mundus et RSS, avec
+  dédoublonnage multi-niveaux, ingestion idempotente, respect de `robots.txt`, limitation de débit et
+  journal de chaque exécution.
+- **Sécurité soignée** : Argon2id, sessions opaques hachées, cookie httpOnly derrière une passerelle
+  BFF Next.js (aucun jeton exposé au JavaScript), contrôle d'origine anti-CSRF, isolation stricte des
+  données par utilisateur, vérification du type réel des fichiers.
+- **Qualité vérifiée en CI** : ruff, pytest sur un vrai PostgreSQL, contrôle de dérive des migrations
+  Alembic, ESLint, typecheck, Vitest et Playwright de bout en bout à chaque push.
+- **Conçu pour les plans gratuits** : Vercel, Render (API), Neon et Resend. Seules les Cron Jobs
+  Render sont payantes et restent désactivées par défaut (blueprint `render.yaml` prêt). L'assistant
+  IA est facultatif et l'application fonctionne entièrement sans lui.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U([Navigateur]) -->|HTTPS| W["Next.js 16 sur Vercel<br/>pages + passerelle BFF<br/>cookie httpOnly"]
+    W -->|"Bearer (jeton opaque)"| A["FastAPI sur Render<br/>/api/v1"]
+    A --> DB[("PostgreSQL<br/>Neon")]
+    C["Cron Jobs<br/>python -m app.jobs.*"] --> A
+    C -->|collecte| S["Sources publiques<br/>Greenhouse · Lever · Arbeitnow<br/>Erasmus Mundus · RSS"]
+    A -->|alertes| M["Resend<br/>e-mails"]
+    A -.->|facultatif| IA["Assistant IA"]
+    A --> F[("Stockage S3<br/>documents")]
+```
+
+Détails et choix techniques : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Fonctionnalités
 
@@ -22,7 +64,7 @@ des **alertes e-mail** — sans jamais envoyer une candidature à votre place.
 | Tableau de bord | Indicateurs réels, échéances 7/30 j avec urgence expliquée, tâches en retard, pipeline, état des sources, collectes, e-mails, erreurs |
 | Assistant IA | Facultatif (désactivé sans clé) : brouillons modifiables à partir du profil uniquement, informations manquantes signalées |
 
-## Stack
+## Stack technique
 
 - **Frontend** : Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, React Hook Form + Zod, SWR, Recharts, lucide-react — design system **néo-brutaliste** maison (`apps/web/src/components/ui`).
 - **Backend** : Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.1 (psycopg 3), Alembic, HTTPX, Pytest.
@@ -43,7 +85,7 @@ des **alertes e-mail** — sans jamais envoyer une candidature à votre place.
 │   ├── app/api/v1/           # Routes REST /api/v1
 │   ├── app/core/             # Config, sécurité, erreurs, logs, temps, texte
 │   ├── app/db/               # Session SQLAlchemy, verrous de jobs
-│   ├── app/models/           # Modèles (19 tables)
+│   ├── app/models/           # Modèles (20 tables)
 │   ├── app/schemas/          # Schémas Pydantic
 │   ├── app/services/         # Logique métier
 │   ├── app/workers/          # Connecteurs, ingestion, matching, notifications
